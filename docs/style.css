@@ -67,3 +67,6 @@ body.over-software{cursor:pointer}
 
 /* Keep the first scroll behind the preparation screen until the scene is ready. */
 body.preparing{overflow:hidden;touch-action:none}body.preparing #loading{pointer-events:auto}
+
+/* Match the baked lettering relief in the compatibility gallery. */
+.screen-title>span:not(.screen-number){color:#edf7ff;text-shadow:0 1px 0 #c0d8e9,0 2px 0 #708ba6,1px 3px 0 #304458,2px 7px 9px #020712cc}

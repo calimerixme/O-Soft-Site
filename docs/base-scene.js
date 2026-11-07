@@ -21,6 +21,49 @@ export async function createBaseScene(){
   if(stone){material.side=THREE.DoubleSide;material.emissiveIntensity=0;weatherRock(material,{sand:/sand|soil/.test(item.name),waterLevel:shoreWaterLevel});}
   const mesh=new THREE.Mesh(geometry,material);mesh.name=item.name;mesh.position.fromArray(item.position);mesh.rotation.set(...item.rotation.map(THREE.MathUtils.degToRad));mesh.scale.fromArray(item.scale);if(!/pillars|base-sand|base-rocky_soil|base-rock_L|base-rock_R/.test(item.name))group.add(mesh);
  }
+ // Keep the original roof silhouette and texture; close only its missing upper faces.
+ const referenceRoof=group.children.find(o=>o.name==='base-walls');
+ if(referenceRoof){
+  const source=referenceRoof.geometry.index?referenceRoof.geometry.toNonIndexed():referenceRoof.geometry.clone();
+  const positions=source.attributes.position,selected=[];
+  for(let i=0;i<positions.count;i+=3){
+   const a=new THREE.Vector3().fromBufferAttribute(positions,i),b=new THREE.Vector3().fromBufferAttribute(positions,i+1),c=new THREE.Vector3().fromBufferAttribute(positions,i+2);
+   const normal=new THREE.Vector3().crossVectors(b.clone().sub(a),c.clone().sub(a)).normalize();
+   if(Math.min(a.y,b.y,c.y)>8&&normal.y<-.5)selected.push(i+2,i+1,i);
+  }
+  const cap=new THREE.BufferGeometry();
+  for(const [name,attribute] of Object.entries(source.attributes)){
+   const values=new attribute.array.constructor(selected.length*attribute.itemSize);
+   selected.forEach((index,n)=>{for(let k=0;k<attribute.itemSize;k++)values[n*attribute.itemSize+k]=attribute.array[index*attribute.itemSize+k];});
+   cap.setAttribute(name,new THREE.BufferAttribute(values,attribute.itemSize,attribute.normalized));
+  }
+  cap.computeVertexNormals();
+  const capMaterial=createAluminium();capMaterial.name='Satin roof with circular machining';
+  capMaterial.color.set('#A8AFBB');capMaterial.roughness=.34;capMaterial.envMapIntensity=1.15;
+  capMaterial.onBeforeCompile=shader=>{
+   shader.vertexShader='varying vec3 vRoofPosition;\n'+shader.vertexShader;
+   shader.vertexShader=shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvRoofPosition=position;');
+   shader.fragmentShader='varying vec3 vRoofPosition;\n'+shader.fragmentShader;
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    float roofRadius=length(vRoofPosition.xz);
+    float steelBand=smoothstep(9.35,9.43,roofRadius)*(1.-smoothstep(9.65,9.73,roofRadius));
+    steelBand=max(steelBand,smoothstep(11.55,11.63,roofRadius)*(1.-smoothstep(11.8,11.88,roofRadius)));
+    diffuseColor.rgb*=mix(vec3(1.),vec3(.30,.38,.52),steelBand);
+    float machining=sin(roofRadius*950.)*.5+.5;
+    diffuseColor.rgb*=.96+.04*machining;`);
+   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+    roughnessFactor=clamp(roughnessFactor+sin(length(vRoofPosition.xz)*950.)*.025,.24,.48);`);
+  };
+  capMaterial.customProgramCacheKey=()=> 'satin-roof-circular-1';capMaterial.userData.solidRoof=true;
+  const capMesh=new THREE.Mesh(cap,capMaterial);capMesh.name='Original roof upper faces';capMesh.position.copy(referenceRoof.position);capMesh.rotation.copy(referenceRoof.rotation);capMesh.scale.copy(referenceRoof.scale);group.add(capMesh);source.dispose();
+ }
+ // Thin recessed liner closes the slots without replacing the detailed rings with a thick drum.
+ const roofShape=new THREE.Shape();roofShape.absarc(0,0,12.45,0,Math.PI*2,false);
+ const conduitOpening=new THREE.Path();conduitOpening.absarc(0,0,4.25,0,Math.PI*2,true);roofShape.holes.push(conduitOpening);
+ const roofGeometry=new THREE.ShapeGeometry(roofShape,profile.mobile?40:64);
+ roofGeometry.rotateX(-Math.PI/2);roofGeometry.translate(0,9.015,0);
+ const roofMetal=createAluminium(true);roofMetal.side=THREE.DoubleSide;roofMetal.userData.solidRoof=true;
+ const roof=new THREE.Mesh(roofGeometry,roofMetal);roof.name='Recessed roof slot liner';group.add(roof);
  // Replace the reference cable tails with complete runs seated in both chamber rings.
  const lowerCableMaterial=new THREE.MeshStandardMaterial({color:'#0b1424',metalness:.45,roughness:.35,envMapIntensity:.55});
  for(let i=0;i<16;i++){
@@ -42,7 +85,8 @@ export async function createBaseScene(){
  const bankHeight=(x,z)=>{
   const u=Math.max(0,Math.abs(x)-(x<0?3.7:5.3));
   const depth=THREE.MathUtils.clamp((10-z)/11,0,1);
-  const rise=Math.pow(u,1.08)*(x<0?.68:.45)*depth;
+  // Low, bounded banks: distant terrain must never rise above the chamber roof.
+  const rise=(1-Math.exp(-u*.38))*(x<0?3.4:2.8)*depth;
   const chips=(Math.sin(x*.9+z*.53)*.10+Math.cos(x*1.9-z*.77)*.065+Math.abs(Math.sin(z*2.7+x))*.07)*Math.min(1,u*.4);
   return shoreHeight(x,z)+rise+chips;
  };
@@ -122,7 +166,7 @@ export async function createBaseScene(){
   block.scale.set(size*(1.1+rockRandom()),size*(.35+rockRandom()*.45),size*(.7+rockRandom()));block.updateMatrix();gravel.setMatrixAt(i,block.matrix);
  }
  gravel.name='Angular basalt fragments and shoreline gravel';group.add(gravel);
- const reflection=new Reflector(new THREE.PlaneGeometry(100,100),{color:0x667b98,textureWidth:profile.reflectionSize,textureHeight:profile.reflectionSize,multisample:profile.mobile?0:4,clipBias:.003});reflection.rotation.x=-Math.PI*.5;reflection.position.set(0,.5,0);group.add(reflection);
+ const reflection=new Reflector(new THREE.PlaneGeometry(48,32),{color:0x667b98,textureWidth:profile.reflectionSize,textureHeight:profile.reflectionSize,multisample:profile.mobile?0:4,clipBias:.003});reflection.rotation.x=-Math.PI*.5;reflection.position.set(0,.5,17);reflection.name='Foreground water at the foot of the chamber';reflection.visible=false;group.add(reflection);
  // Reuse the last reflected scene while the water's own ripples keep animating.
  const refreshReflection=reflection.onBeforeRender;
  let lastReflection=-Infinity,lastReflectionProgress=-Infinity,currentProgress=0;
@@ -164,7 +208,7 @@ export async function createBaseScene(){
  group.add(new THREE.HemisphereLight('#9caed0','#111726',.7));
  // Continue the outer sleeve down to the existing cage floor, around its logo.
  const cageGlass=createOuterGlass(4.2,8.6);cageGlass.position.set(0,5.8,0);group.add(cageGlass);
- const roomMaterials=[];group.traverse(o=>{if(o.material&&o!==reflection&&!o.userData.edgeGlass){o.material.transparent=true;roomMaterials.push(o.material)}});
+ const roomMaterials=[];group.traverse(o=>{if(o.material&&o!==reflection&&!o.userData.edgeGlass&&!o.material.userData.solidRoof){o.material.transparent=true;roomMaterials.push(o.material)}});
  return {group,upperAssembly,renderUpper(anchor,visible,wipe){upperAssembly.visible=visible;if(!visible)return;upperAssembly.position.copy(anchor);
   upperWipe.uUpperCut.value=wipe.cut;upperWipe.uUpperTime.value=wipe.time;upperWipe.uUpperResolution.value.copy(wipe.resolution);
   upperParts.forEach(part=>part.visible=wipe.cut<1.13);
@@ -177,6 +221,11 @@ export async function createBaseScene(){
   if(dockPose){group.position.set(dockPose.x,dockPose.bottom-10.1*.5,dockPose.z);group.scale.setScalar(.5);}
   shoreWaterLevel.value=group.position.y+.5*group.scale.y;
   cageGlass.material.uniforms.uReveal.value=alpha;
-  roomMaterials.forEach(m=>{m.opacity=alpha*(m.isPointsMaterial?.85:1);if(m.userData.solidTerrain){m.depthWrite=true;}});const logoReveal=THREE.MathUtils.smoothstep(progress,ENDING.logoStart,ENDING.logoEnd);portal.visible=logoReveal>.001;artwork.material.opacity=alpha*logoReveal;reflection.material.uniforms.uReveal.value=alpha;reflection.material.uniforms.uTime.value=time;key.intensity=175+Math.sin(time*.45)*30;rim.intensity=115+Math.sin(time*.37+1)*22;floorLight.intensity=60+Math.sin(time*.53)*12;portal.rotation.set(0,-group.rotation.y,0);portal.position.y=4.82;
+  roomMaterials.forEach(m=>{m.opacity=alpha*(m.isPointsMaterial?.85:1);if(m.userData.solidTerrain){m.depthWrite=true;}});const logoReveal=THREE.MathUtils.smoothstep(progress,ENDING.logoStart,ENDING.logoEnd);portal.visible=logoReveal>.001;artwork.material.opacity=alpha*logoReveal;
+  // No water behind the tube, and no reflection render before the shoreline arrives.
+  const waterAlpha=alpha*THREE.MathUtils.smoothstep(progress,20.75,21.3);
+  reflection.visible=waterAlpha>.001;
+  reflection.material.uniforms.uReveal.value=waterAlpha;
+  if(reflection.visible)reflection.material.uniforms.uTime.value=time;key.intensity=175+Math.sin(time*.45)*30;rim.intensity=115+Math.sin(time*.37+1)*22;floorLight.intensity=60+Math.sin(time*.53)*12;portal.rotation.set(0,-group.rotation.y,0);portal.position.y=4.82;
  }};
 }

@@ -1,6 +1,6 @@
 import * as THREE from './vendor/three.module.js';
 import {createSoftwarePreview} from './software-preview.js?v=20261107-preload-1';
-import {galleryPlacement} from './gallery-layout.js?v=20261107-preload-1';
+import {galleryPlacement,galleryDrift} from './gallery-layout.js?v=20261107-preload-1';
 
 function roundedRect(width,height,radius){
  const x=-width/2,y=-height/2,s=new THREE.Shape();
@@ -41,9 +41,20 @@ async function cardTextures(product,relief){
  const label=lettering.getContext('2d');label.scale(scale,scale);label.textAlign='center';label.textBaseline='middle';
  label.fillStyle='#cfdee9';label.font='36px Georgia';label.fillText('O’Soft',512,245);
  const words=product.name.split(' ');const lines=words.length>1?[words.slice(0,-1).join(' '),words.at(-1)]:words;
- label.font='84px ReferenceInterface, Interface, monospace';label.fillStyle='#edf6fb';
- label.shadowColor='#05111e';label.shadowBlur=9;
- lines.forEach((line,i)=>label.fillText(line,512,350+(i-(lines.length-1)/2)*90,910));
+ label.font='84px ReferenceInterface, Interface, monospace';
+ // Bake the bevel and cast shadow once: no extra meshes or per-frame effects.
+ lines.forEach((line,i)=>{
+  const y=350+(i-(lines.length-1)/2)*90;
+  label.shadowColor='#020712';label.shadowBlur=13;label.shadowOffsetX=2;label.shadowOffsetY=7;
+  label.fillStyle='#12243c';label.fillText(line,514,y+4,910);
+  label.shadowBlur=0;label.shadowOffsetX=0;label.shadowOffsetY=0;
+  for(let depth=3;depth>=1;depth--){label.fillStyle=depth===3?'#304458':'#708ba6';label.fillText(line,512+depth*.35,y+depth,910);}
+  const face=label.createLinearGradient(0,y-42,0,y+42);
+  face.addColorStop(0,'#ffffff');face.addColorStop(.42,'#f3fbff');face.addColorStop(.68,'#b9d7ea');face.addColorStop(1,'#ded1f3');
+  label.fillStyle=face;label.shadowColor='#b7e3ff';label.shadowBlur=2;
+  label.fillText(line,512,y,910);
+  label.shadowBlur=0;
+ });
  const text=new THREE.CanvasTexture(lettering);text.colorSpace=THREE.SRGBColorSpace;
  return {glass,text};
 }
@@ -66,7 +77,7 @@ export async function createGallery3D(scene,camera,spine,products,onActivate,red
   const glass=new THREE.Mesh(geometry,new THREE.MeshPhysicalMaterial({map:maps.glass,normalMap,normalScale:new THREE.Vector2(.18,.18),transmission:0,clearcoat:.65,color:0x53616f,roughness:.24,metalness:.08,envMapIntensity:.55,transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));
   const media=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:preview.texture,transparent:true,opacity:0,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));media.position.z=.030;media.visible=false;
   glass.position.z=.024;
-  const title=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:maps.text,transparent:true,depthWrite:false,depthTest:true,side:THREE.FrontSide,toneMapped:false}));title.position.z=.23;
+  const title=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({map:maps.text,transparent:true,depthWrite:false,depthTest:true,side:THREE.FrontSide,toneMapped:false}));title.position.z=.32;
   const border=new THREE.Mesh(borderGeometry,new THREE.MeshBasicMaterial({color:'#598f98',transparent:true,opacity:.6,depthWrite:false,depthTest:true,side:THREE.DoubleSide}));border.position.z=.026;
   const rim=new THREE.Mesh(rimGeometry,new THREE.MeshStandardMaterial({color:'#63818d',metalness:.55,roughness:.29,transparent:true,opacity:.72,depthWrite:false,side:THREE.DoubleSide,envMapIntensity:.85}));
   pane.add(rim,media,glass,border,title);pane.userData.index=index;group.add(pane);
@@ -104,8 +115,9 @@ export async function createGallery3D(scene,camera,spine,products,onActivate,red
    const d=card.index-position;
    card.lift+=((hovered===card.index ? .25 : 0)-card.lift)*(reduced?1:1-Math.exp(-dt/.14));
    const layout=galleryPlacement(d,width,height,mobile);
-   card.pane.position.set(layout.x,layout.y,layout.z+card.lift);
-   card.pane.rotation.set(0,layout.yaw,0);
+   const drift=galleryDrift(card.index,time,mobile,reduced||state.modalOpen);
+   card.pane.position.set(layout.x+drift.x,layout.y+drift.y,layout.z+drift.z+card.lift);
+   card.pane.rotation.set(0,layout.yaw+drift.yaw,drift.roll);
    card.pane.scale.set(width*layout.scale,height*layout.scale,1);
    card.media.visible=card.index===active&&animate;card.media.material.opacity=alpha*.30*(1-THREE.MathUtils.smoothstep(Math.abs(d),.15,.55));
    card.glass.material.opacity=alpha*(.82+.13*layout.focus);// Suppress rear lettering completely; front neighbours stay secondary.

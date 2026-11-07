@@ -88,9 +88,9 @@ export async function createWorld(canvas,reduced,pointerField){
   emblem.rotation.set(0,0,0);
   // Like the upper chamber: vertical travel only, with a fixed depth and lens.
   const columnY=columnYAt(s);
-  const leaveSpine=smooth(ENDING.spineStart,ENDING.spineEnd,s);const dock=smooth(19.45,22.25,s),settle=smooth(22.25,JOURNEY_END,s);
+  const leaveSpine=smooth(ENDING.spineStart,ENDING.spineEnd,s);const dock=smooth(19.25,JOURNEY_END,s);
   spine.visible=work>.01;spine.scale.setScalar(1);
-  spine.position.set(mix(.2,0,dock),mix(columnY-(1-work)*14,columnHeight+4.7,dock),.8);spine.rotation.y=reduced?0:-clamp((s-GALLERY_START)/(GALLERY_LAST-GALLERY_START),0,1)*Math.PI*2;spine.rotation.z=0;
+  spine.position.set(mix(.2,0,dock),mix(columnY-(1-work)*14,columnHeight+3.5,dock),.8);spine.rotation.y=reduced?0:-clamp((s-GALLERY_START)/(GALLERY_LAST-GALLERY_START),0,1)*Math.PI*2;spine.rotation.z=0;
   // Procedural particles belong to the tube section, not to the intro or finale.
   const particleEnvelope=smooth(3.9,5.25,s)*(1-smooth(18.9,20.8,s));
   necklace.update(motion,spine.position,smooth(4.55,5.2,s)*(1-smooth(19.4,20.8,s)),galleryState?.position||0);
@@ -126,7 +126,7 @@ export async function createWorld(canvas,reduced,pointerField){
    const visibility=[];scene.traverse(object=>{visibility.push([object,object.visible]);object.visible=true;});
    try{if(renderer.compileAsync)await renderer.compileAsync(scene,camera);else renderer.compile(scene,camera);}
    finally{for(const [object,visible] of visibility)object.visible=visible;}
-   const stops=[0,1.7,2.8,3.8,4.15,4.8,...Array.from({length:gallerySize},(_,i)=>GALLERY_START+i*(GALLERY_LAST-GALLERY_START)/Math.max(1,gallerySize-1)),18.35,18.6,18.9,19.2,19.4,19.8,22,24,...Array.from({length:49},(_,i)=>24-i*.5)];
+   const stops=[0,1.7,2.8,3.8,4.15,4.8,...Array.from({length:gallerySize},(_,i)=>GALLERY_START+i*(GALLERY_LAST-GALLERY_START)/Math.max(1,gallerySize-1)),18.35,18.6,18.9,19.2,19.4,19.8,20.6,JOURNEY_END,...Array.from({length:Math.ceil(JOURNEY_END*2)+1},(_,i)=>Math.max(0,JOURNEY_END-i*.5))];
    for(let i=0;i<stops.length;i++){
     const s=stops[i],position=clamp((s-GALLERY_START)/(GALLERY_LAST-GALLERY_START)*Math.max(0,gallerySize-1),0,Math.max(0,gallerySize-1));
     onStatus(`Pr?paration des sc?nes ${i+1} / ${stops.length}?`);

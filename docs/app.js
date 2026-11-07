@@ -1,4 +1,4 @@
-import {galleryPlacement} from './gallery-layout.js?v=20261107-preload-1';
+import {galleryPlacement,galleryDrift} from './gallery-layout.js?v=20261107-preload-1';
 import {renderProfile as profile} from './render-profile.js?v=20261107-preload-1';
 import {createProductGallery} from './product-gallery.js?v=20261107-preload-1';
 ﻿import {createWorld} from './world.js?v=20261107-preload-1';
@@ -103,11 +103,12 @@ function frame(time){
  const pixelsPerUnit=innerHeight/(2*Math.tan(35*Math.PI/360)*(mobile?17.5-3.25:12-3.9));
  const baseWidth=(mobile?innerWidth*.82:Math.min(innerWidth*.49,760))/pixelsPerUnit,width=baseWidth*1.04,height=baseWidth*.673;
  const layout=galleryPlacement(d,width,height,mobile),front=mobile?2.45:3.1;
- const depth=(layout.z-front)*pixelsPerUnit;
- const x=layout.x*pixelsPerUnit,y=-layout.y*pixelsPerUnit+(mobile?-innerHeight*.14:.12*pixelsPerUnit)+(1-galleryEntry)*innerHeight*.45-galleryExit*innerHeight*.85;
+ const drift=galleryDrift(i,time*.001,mobile,reduced||modalOpen);
+ const depth=(layout.z+drift.z-front)*pixelsPerUnit;
+ const x=(layout.x+drift.x)*pixelsPerUnit,y=-(layout.y+drift.y)*pixelsPerUnit+(mobile?-innerHeight*.14:.12*pixelsPerUnit)+(1-galleryEntry)*innerHeight*.45-galleryExit*innerHeight*.85;
  c.el.style.width=width*pixelsPerUnit+'px';c.el.style.height=height*pixelsPerUnit+'px';
  c.el.style.opacity=galleryAlpha;c.el.style.zIndex=100+Math.round(layout.z*10);
- c.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${depth+c.lift*30}px) rotateY(${layout.yaw*180/Math.PI}deg) scale(${layout.scale})`;
+ c.el.style.transform=`translate(-50%,-50%) translate3d(${x}px,${y}px,${depth+c.lift*30}px) rotateY(${(layout.yaw+drift.yaw)*180/Math.PI}deg) rotateZ(${-drift.roll*180/Math.PI}deg) scale(${layout.scale})`;
  c.el.style.pointerEvents=galleryAlpha>.7?'auto':'none';
  });
 
