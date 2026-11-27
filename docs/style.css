@@ -70,3 +70,23 @@ body.preparing{overflow:hidden;touch-action:none}body.preparing #loading{pointer
 
 /* Match the baked lettering relief in the compatibility gallery. */
 .screen-title>span:not(.screen-number){color:#edf7ff;text-shadow:0 1px 0 #c0d8e9,0 2px 0 #708ba6,1px 3px 0 #304458,2px 7px 9px #020712cc}
+
+header nav .web-offer-link {
+  pointer-events: auto;
+  align-self: stretch;
+  display: inline-flex;
+  align-items: center;
+  padding-inline: 10px;
+  font-size: 14px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+header nav .web-offer-link:hover { color: #a7f9ff; }
+@media (max-width: 760px) {
+  header nav .web-offer-link { font-size: 10px; padding-inline: 8px; min-height: 44px; }
+}
+@media (max-width: 420px) {
+  header nav { justify-content: space-evenly; }
+  header nav button, header nav .web-offer-link { padding-inline: 3px; }
+  header nav #audio { width: 26px; flex: 0 0 26px; }
+}

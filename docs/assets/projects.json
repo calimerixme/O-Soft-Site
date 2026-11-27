@@ -46,6 +46,15 @@
     ]
   },
   {
+    "slug": "creation-site-web",
+    "name": "Création de sites web",
+    "client": "O’Soft",
+    "description": "Des sites à vos couleurs pour présenter vos prestations et recevoir des demandes de devis.",
+    "tags": "Service web",
+    "image": "assets/creation-web/owash-identite.webp",
+    "page": "creation-site-web/"
+  },
+  {
     "slug": "oscan",
     "name": "O’Scan",
     "client": "O’Soft",

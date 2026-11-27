@@ -18,6 +18,10 @@ let shop;const productGallery=createProductGallery(document.querySelector('#proj
 function seek(s){if(starting)return;if(s>=WORK-.5)prepareGallery();window.scrollTo({top:s*innerHeight,behavior:reduced?'instant':'smooth'})}
 function media(p,controls=false){if(p.video){const v=document.createElement('video');v.src=p.video;v.poster=p.image;v.muted=!controls;v.loop=!controls;v.controls=controls;v.playsInline=true;v.preload=controls?'auto':'metadata';return v}const image=new Image();image.src=p.image;image.alt=p.name;return image}
 function openProject(p) {
+  if (p.page) {
+    window.location.assign(p.page);
+    return;
+  }
   productGallery.setProduct(p);
   $('#project-client').textContent = p.client + ' / ' + p.tags;
   $('#project-title').textContent = p.name;
@@ -68,7 +72,7 @@ function renderShortcuts(){
  all.forEach((p,i)=>{const b=document.createElement('button');b.textContent='\u2192 '+p.name;b.dataset.product=p.slug;b.onclick=()=>seek(WORK+i*STEP);$('#filter-buttons').append(b)});
  const cart=document.createElement('button');cart.textContent='\u2192 Voir le panier';cart.className='cart-shortcut';cart.onclick=()=>shop.open();$('#filter-buttons').after(cart);
 }
-$('#search').onsubmit=e=>{e.preventDefault();const q=$('#query').value.trim().toLocaleLowerCase('fr');const index=all.findIndex(p=>p.name.toLocaleLowerCase('fr').includes(q));if(index>=0){$('#search-status').textContent='';seek(WORK+index*STEP)}else $('#search-status').textContent='Aucun logiciel trouvé.'};
+$('#search').onsubmit=e=>{e.preventDefault();const q=$('#query').value.trim().toLocaleLowerCase('fr');const index=all.findIndex(p=>p.name.toLocaleLowerCase('fr').includes(q));if(index>=0){$('#search-status').textContent='';seek(WORK+index*STEP)}else $('#search-status').textContent='Aucune offre trouvée.'};
 $('#work').onclick=()=>{closeDialog($('#contact-panel'));seek(WORK)};$('.home').onclick=()=>seek(0);$('#back-start').onclick=()=>seek(0);
 $('#next-project').onclick=()=>seek(WORK+Math.min(filtered.length-1,selected+1)*STEP);$('#open-current-product').onclick=()=>{if(filtered[selected])openProject(filtered[selected])};
 $('#previous-project').onclick=()=>seek(WORK+Math.max(0,selected-1)*STEP);
@@ -157,8 +161,8 @@ async function init(){
  const report=text=>{status.textContent=text;};
  try{
   report('Chargement des logiciels?');
-  all=await (await fetch('assets/projects.json')).json();STEP=(GALLERY_LAST-WORK)/Math.max(1,all.length-1);
-  shop=createShop(all);renderShortcuts();renderCards();
+  all=await (await fetch('assets/projects.json?sites-web=1')).json();STEP=(GALLERY_LAST-WORK)/Math.max(1,all.length-1);
+  shop=createShop(all.filter(project => !project.page));renderShortcuts();renderCards();
   report('Pr?paration de la sc?ne?');await document.fonts.ready;
   world=await createWorld($('#scene'),reduced,pointerField);document.body.classList.add('scene-ready');
   report('Pr?paration des fen?tres?');await prepareGallery();
