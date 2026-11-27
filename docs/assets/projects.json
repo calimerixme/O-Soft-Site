@@ -10,14 +10,19 @@
       "M1 + M2 + M3 — La gestion et les stocks avec le suivi financier et les anomalies."
     ],
     "activation": "L’essai gratuit commence lorsque vous le démarrez dans O’RP. Au bout de 30 jours, vous pouvez toujours consulter et sauvegarder vos données. Pour reprendre la saisie, choisissez votre formule et importez la licence remise par O’Soft. Vous conservez vos clients et vos chantiers.",
-    "installer": "telechargements/1.1.0/ORP-Manager-Setup.exe",
+    "installer": "telechargements/1.1.1/ORP-Manager-Setup.exe",
     "tags": "Logiciel",
     "color": "#3c9cab",
-    "image": "assets/oerp-manager.svg",
+    "image": "assets/orp-manager/mini-erp-logo.png",
     "video": null,
     "url": null,
     "preview": "analytics",
     "screenshots": [
+      {
+        "src": "assets/orp-manager/mini-erp-logo.png",
+        "alt": "Logo O’RP Manager Mini-ERP avec les pictogrammes du planning, des factures, du stock et du suivi financier",
+        "caption": "O’RP Manager Mini-ERP"
+      },
       {
         "src": "assets/orp-manager/orp-accueil.png",
         "alt": "O’RP Manager — Accueil",
