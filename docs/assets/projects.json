@@ -3,14 +3,14 @@
     "slug": "oerp-manager",
     "name": "O’RP Manager",
     "client": "O’Soft",
-    "description": "O’RP Manager accompagne les artisans et les petites entreprises, du premier devis au suivi du chantier.",
+    "description": "O’RP Manager accompagne les artisans et les petites entreprises, du premier devis au suivi du chantier. Essayez pendant 30 jours la gestion, le stock et le suivi financier, avec l’accès sur téléphone.",
     "offers": [
       "M1 — Clients, chantiers, planning, devis et factures. L’accès sur téléphone est inclus.",
       "M1 + M2 — La gestion de M1 avec le suivi des stocks.",
       "M1 + M2 + M3 — La gestion et les stocks avec le suivi financier et les anomalies."
     ],
-    "activation": "Installez O’RP sur votre PC puis transmettez à votre interlocuteur O’Soft le code affiché au premier démarrage. Vous recevrez le fichier de licence de votre formule. Votre interlocuteur peut aussi vous remettre directement l’installateur.",
-    "installer": "telechargements/1.0.0/ORP-Manager-Setup.exe",
+    "activation": "L’essai gratuit commence lorsque vous le démarrez dans O’RP. Au bout de 30 jours, vous pouvez toujours consulter et sauvegarder vos données. Pour reprendre la saisie, choisissez votre formule et importez la licence remise par O’Soft. Vous conservez vos clients et vos chantiers.",
+    "installer": "telechargements/1.1.0/ORP-Manager-Setup.exe",
     "tags": "Logiciel",
     "color": "#3c9cab",
     "image": "assets/oerp-manager.svg",
