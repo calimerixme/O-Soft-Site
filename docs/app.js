@@ -17,7 +17,41 @@ const pointerField=createPointerField();let mist;
 let shop;const productGallery=createProductGallery(document.querySelector('#project-media'));
 function seek(s){if(starting)return;if(s>=WORK-.5)prepareGallery();window.scrollTo({top:s*innerHeight,behavior:reduced?'instant':'smooth'})}
 function media(p,controls=false){if(p.video){const v=document.createElement('video');v.src=p.video;v.poster=p.image;v.muted=!controls;v.loop=!controls;v.controls=controls;v.playsInline=true;v.preload=controls?'auto':'metadata';return v}const image=new Image();image.src=p.image;image.alt=p.name;return image}
-function openProject(p){productGallery.setProduct(p);$('#project-client').textContent=p.client+' / '+p.tags;$('#project-title').textContent=p.name;$('#project-copy').textContent=p.description;shop.selectProduct(p);openDialog($('#project-panel'))}
+function openProject(p) {
+  productGallery.setProduct(p);
+  $('#project-client').textContent = p.client + ' / ' + p.tags;
+  $('#project-title').textContent = p.name;
+  $('#project-copy').textContent = p.description;
+  let offer = $('#product-offer');
+  if (!offer) {
+    offer = document.createElement('div');
+    offer.id = 'product-offer';
+    $('#project-copy').after(offer);
+  }
+  offer.replaceChildren();
+  offer.hidden = !p.offers;
+  if (p.offers) {
+    const list = document.createElement('ul');
+    for (const description of p.offers) {
+      const item = document.createElement('li');
+      item.textContent = description;
+      list.append(item);
+    }
+    const activation = document.createElement('p');
+    activation.textContent = p.activation;
+    offer.append(list, activation);
+    if (p.installer) {
+      const link = document.createElement('a');
+      link.href = p.installer;
+      link.className = 'shop-action';
+      link.download = 'ORP-Manager-Setup.exe';
+      link.textContent = 'Télécharger pour Windows 64 bits';
+      offer.append(link);
+    }
+  }
+  shop.selectProduct(p);
+  openDialog($('#project-panel'));
+}
 function renderCards(){
  lastVideo=-2;
  for(const c of cards)c.video?.pause();
